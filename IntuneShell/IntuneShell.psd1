@@ -11,7 +11,7 @@
     Author               = 'Carlo Rohrer'
     CompanyName          = 'IntuneShell'
     Copyright            = '(c) 2026 Carlo Rohrer. All rights reserved.'
-    Description          = 'NOT AFILIATED WITH MICROSOFT IN ANY WAY. CmdLets for managing Intune.'
+    Description          = 'NOT AFILIATED WITH MICROSOFT IN ANY WAY. CmdLets for managing / Backing up Intune.'
 
     PowerShellVersion    = '5.1'
 
