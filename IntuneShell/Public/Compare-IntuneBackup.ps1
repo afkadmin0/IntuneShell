@@ -10,7 +10,7 @@ function Compare-IntuneBackup
 
         [string]$Name = '*',
 
-        [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'AdmxFile', 'Application')]
+        [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'AdmxFile', 'Application', 'ReusableSetting', 'AutopilotProfile', 'EnrollmentConfiguration', 'AppleEnrollmentProfile', 'AppleUserInitiatedEnrollmentProfile', 'AndroidEnrollmentProfile', 'AutopilotDevice')]
         [string[]]$Type,
 
         [switch]$PoliciesOnly,
@@ -28,9 +28,12 @@ function Compare-IntuneBackup
 
     if ($PoliciesOnly -and $AppsOnly) { throw 'Use either -PoliciesOnly or -AppsOnly, not both.' }
 
-    # Policies = everything except applications (configuration, endpoint security, compliance, remediations, ADMX files).
-    $allTypes = @('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'AdmxFile', 'Application')
-    $scope = if ($PoliciesOnly) { @($allTypes | Where-Object { $_ -ne 'Application' }) } elseif ($AppsOnly) { @('Application') } else { $null }
+    # Policies = everything except applications (configuration, endpoint security, reusable settings, compliance, remediations, ADMX files, enrollment).
+    $allTypes = @('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'AdmxFile', 'Application', 'ReusableSetting', 'AutopilotProfile', 'EnrollmentConfiguration', 'AppleEnrollmentProfile', 'AppleUserInitiatedEnrollmentProfile', 'AndroidEnrollmentProfile', 'AutopilotDevice')
+
+    # Autopilot devices (opt-in backup, can be thousands of items) are only compared when asked for with -Type AutopilotDevice.
+    $defaultTypes = @($allTypes | Where-Object { $_ -ne 'AutopilotDevice' })
+    $scope = if ($PoliciesOnly) { @($defaultTypes | Where-Object { $_ -ne 'Application' }) } elseif ($AppsOnly) { @('Application') } else { $null }
     if ($scope -and $Type) { $Type = @($Type | Where-Object { $_ -in $scope }) }
     elseif ($scope) { $Type = $scope }
 
@@ -39,6 +42,10 @@ function Compare-IntuneBackup
     {
         if (@($Type).Count -eq 0) { throw 'The -Type values do not match -PoliciesOnly / -AppsOnly.' }
         $import['Type'] = $Type
+    }
+    else
+    {
+        $import['Type'] = $defaultTypes
     }
 
     $reference = @(Import-IntuneBackupItem -Path $ReferencePath @import | Where-Object { $_.Name -like $Name })

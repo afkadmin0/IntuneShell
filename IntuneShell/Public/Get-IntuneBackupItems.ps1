@@ -6,7 +6,7 @@ function Get-IntuneBackupItems
         [Alias('FullName')]
         [string]$Path,
 
-        [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'AdmxFile', 'Application')]
+        [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'AdmxFile', 'Application', 'ReusableSetting', 'AutopilotProfile', 'EnrollmentConfiguration', 'AppleEnrollmentProfile', 'AppleUserInitiatedEnrollmentProfile', 'AndroidEnrollmentProfile', 'AutopilotDevice')]
         [string[]]$Type,
 
         [string]$Name = '*',

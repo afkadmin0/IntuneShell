@@ -1,6 +1,5 @@
 function Get-IntuneConfigurationPolicyCategory
 {
-    # Maps a configurationPolicies templateFamily to the backup scope (EndpointSecurity or SettingsCatalog) and a category / folder name.
     [CmdletBinding()]
     param([AllowNull()][AllowEmptyString()][string]$TemplateFamily)
 
@@ -19,6 +18,11 @@ function Get-IntuneConfigurationPolicyCategory
     if (-not $TemplateFamily -or $TemplateFamily -eq 'none')
     {
         return [pscustomobject]@{ Scope = 'SettingsCatalog'; Category = 'SettingsCatalog' }
+    }
+
+    if ($TemplateFamily -eq 'enrollmentConfiguration')
+    {
+        return [pscustomobject]@{ Scope = 'Enrollment'; Category = 'AutopilotDevicePreparation' }
     }
 
     if ($endpointSecurity.ContainsKey($TemplateFamily))

@@ -17,6 +17,35 @@ function Get-IntuneBackupSettingRow
             }
         }
 
+        'ReusableSetting'
+        {
+            # A reusable settings group is one Settings Catalog setting instance (usually a group of child settings).
+            ConvertTo-IntuneFlatSetting -InputObject $policy -OnlyKey 'description', 'settingDefinitionId'
+            if ($policy['settingInstance']) { Get-IntuneSettingInstanceRow -Instance $policy['settingInstance'] }
+        }
+
+        'EnrollmentConfiguration'
+        {
+            $exclude = @('assignments', 'notificationTemplates')
+            ConvertTo-IntuneFlatSetting -InputObject $policy -ExcludeKey $exclude | Where-Object { $_.Setting -notin 'displayName' }
+
+            # Enrollment notifications keep their message text in separate template objects; they are saved beside the policy.
+            foreach ($template in @($Item.Envelope['_notificationTemplates']))
+            {
+                if ($template -is [System.Collections.IDictionary])
+                {
+                    ConvertTo-IntuneFlatSetting -InputObject $template -Prefix ('messageTemplate[{0}]' -f $template['displayName']) -ExcludeKey 'displayName'
+                }
+            }
+        }
+
+        'AutopilotDevice'
+        {
+            # Only what an admin sets; enrollment state, last contact time and the like change on their own.
+            ConvertTo-IntuneFlatSetting -InputObject $policy -OnlyKey 'groupTag', 'userPrincipalName', 'addressableUserName', 'displayName',
+            'purchaseOrderIdentifier', 'manufacturer', 'model', 'productKey', 'systemFamily', 'skuNumber'
+        }
+
         'EndpointSecurityIntent'
         {
             ConvertTo-IntuneFlatSetting -InputObject $policy -OnlyKey 'description', 'templateId', 'roleScopeTagIds'

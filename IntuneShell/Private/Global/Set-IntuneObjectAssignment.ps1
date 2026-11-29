@@ -4,15 +4,19 @@ function Set-IntuneObjectAssignment
     param(
         [Parameter(Mandatory)][string]$AssignPath,
 
-        # Name of the array property /assign expects: assignments, mobileAppAssignments or deviceHealthScriptAssignments.
-        [Parameter(Mandatory)][string]$BodyProperty,
+        # Name of the array property /assign expects: assignments, mobileAppAssignments, deviceHealthScriptAssignments or
+        # enrollmentConfigurationAssignments. Not needed with -OneByOne.
+        [string]$BodyProperty,
 
         # Display name used in warnings.
         [Parameter(Mandatory)][string]$Name,
 
         [AllowNull()][AllowEmptyCollection()][object[]]$Assignment,
 
-        [System.Collections.IDictionary]$GroupMap
+        [System.Collections.IDictionary]$GroupMap,
+
+        # For objects without an /assign action (Autopilot deployment profiles): POST every assignment to -AssignPath on its own.
+        [switch]$OneByOne
     )
 
     $prepared = New-Object System.Collections.Generic.List[object]
@@ -69,6 +73,18 @@ function Set-IntuneObjectAssignment
     }
 
     if ($prepared.Count -eq 0) { return }
+
+    if ($OneByOne)
+    {
+        foreach ($entry in $prepared)
+        {
+            try { Invoke-IntuneGraphRequest -Method POST -Path $AssignPath -Body $entry | Out-Null }
+            catch { Write-Warning "'$Name' was created, but assigning it failed: $($_.Exception.Message)" }
+        }
+        return
+    }
+
+    if (-not $BodyProperty) { throw 'Set-IntuneObjectAssignment needs -BodyProperty unless -OneByOne is used.' }
 
     try
     {

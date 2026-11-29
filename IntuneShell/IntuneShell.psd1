@@ -2,7 +2,7 @@
 
     RootModule           = 'IntuneShell.psm1'
 
-    ModuleVersion        = '0.2.1'
+    ModuleVersion        = '0.3.0'
 
     CompatiblePSEditions = @('Desktop', 'Core')
 
@@ -55,6 +55,10 @@
             Tags       = @('Intune', 'MicrosoftGraph', 'Endpoint')
             # LicenseUri = 'https://github.com/afkadmin0/IntuneShell'
             ProjectUri = 'https://github.com/afkadmin0/IntuneShell'
+        }
+
+    }
+}
         }
 
     }

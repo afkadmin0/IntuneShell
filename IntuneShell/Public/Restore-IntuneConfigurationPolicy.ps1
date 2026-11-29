@@ -28,6 +28,7 @@ function Restore-IntuneConfigurationPolicy
     {
         Confirm-GraphConnection -Scopes 'DeviceManagementConfiguration.ReadWrite.All', 'Group.Read.All'
         $cache = @{}
+        $referenceCache = @{}
         $supported = @('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration')
         $types = if ($Type) { $Type } else { $supported }
     }
@@ -46,7 +47,7 @@ function Restore-IntuneConfigurationPolicy
                     'SettingsCatalog'
                     {
                         $collection = 'deviceManagement/configurationPolicies'; $nameProperty = 'name'
-                        $create = { param($i, $n, $skip) Restore-IntuneSettingsCatalogPolicy -Item $i -Name $n -SkipAssignments:$skip }
+                        $create = { param($i, $n, $skip) Restore-IntuneSettingsCatalogPolicy -Item $i -Name $n -SkipAssignments:$skip -BackupPath $location -ReferenceCache $referenceCache }
                     }
                     'DeviceConfiguration'
                     {
