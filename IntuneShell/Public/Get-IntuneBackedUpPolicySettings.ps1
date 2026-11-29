@@ -8,7 +8,7 @@ function Get-IntuneBackedUpPolicySettings
 
         [string]$Name = '*',
 
-        [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript')]
+        [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'ReusableSetting', 'AutopilotProfile', 'EnrollmentConfiguration', 'AppleEnrollmentProfile', 'AppleUserInitiatedEnrollmentProfile', 'AndroidEnrollmentProfile')]
         [string[]]$Type,
 
         [string]$Category = '*',
@@ -24,7 +24,7 @@ function Get-IntuneBackedUpPolicySettings
 
     if ($SettingsOnly -and $AssignmentsOnly) { throw 'Use either -SettingsOnly or -AssignmentsOnly, not both.' }
 
-    if (-not $Type) { $Type = @('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript') }
+    if (-not $Type) { $Type = @('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurityIntent', 'GroupPolicyConfiguration', 'CompliancePolicy', 'RemediationScript', 'ReusableSetting', 'AutopilotProfile', 'EnrollmentConfiguration', 'AppleEnrollmentProfile', 'AppleUserInitiatedEnrollmentProfile', 'AndroidEnrollmentProfile') }
 
     $sections = New-Object System.Collections.Generic.List[object]
     $found = 0

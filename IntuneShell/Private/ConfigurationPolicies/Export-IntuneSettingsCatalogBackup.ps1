@@ -1,12 +1,9 @@
 function Export-IntuneSettingsCatalogBackup
 {
-    # Backs up configurationPolicies. Endpoint security policies (Antivirus, Disk encryption, Firewall, EDR, Attack surface
-    # reduction, Account protection, App Control for Business, ...) are Settings Catalog objects with a template family; they
-    # are filed under ConfigurationPolicies\EndpointSecurity\<Category>, everything else under ConfigurationPolicies\SettingsCatalog.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Path,
-        [ValidateSet('All', 'EndpointSecurity', 'SettingsCatalog')]
+        [ValidateSet('All', 'EndpointSecurity', 'SettingsCatalog', 'Enrollment')]
         [string]$Scope = 'All',
         [switch]$SkipAssignments
     )
@@ -24,6 +21,7 @@ function Export-IntuneSettingsCatalogBackup
         if ($Scope -ne 'All' -and $info.Scope -ne $Scope) { continue }
 
         if ($info.Scope -eq 'EndpointSecurity') { $directory = Join-Path (Join-Path $base 'EndpointSecurity') $info.Category }
+        elseif ($info.Scope -eq 'Enrollment') { $directory = Join-Path (Join-Path $Path 'Enrollment') $info.Category }
         elseif ($info.Category -eq 'SettingsCatalog') { $directory = Join-Path $base 'SettingsCatalog' }
         else { $directory = Join-Path (Join-Path $base 'SettingsCatalog') $info.Category }
 
