@@ -2,7 +2,7 @@
 
     RootModule           = 'IntuneShell.psm1'
 
-    ModuleVersion        = '0.2.0'
+    ModuleVersion        = '0.2.1'
 
     CompatiblePSEditions = @('Desktop', 'Core')
 
@@ -11,7 +11,7 @@
     Author               = 'Carlo Rohrer'
     CompanyName          = 'IntuneShell'
     Copyright            = '(c) 2026 Carlo Rohrer. All rights reserved.'
-    Description          = 'NOT AFILIATED WITH MICROSOFT IN ANY WAY. CmdLets for managing / Backing up Intune.'
+    Description          = 'NOT AFILIATED WITH MICROSOFT IN ANY WAY. CmdLets for managing / Backing up Intune configuration Policies / App assignments etc.'
 
     PowerShellVersion    = '5.1'
 
@@ -30,6 +30,10 @@
         'Get-IntuneWindowsApplicationAssignment'
         'Get-IntuneWindowsApplicationByGroup'
         'Start-IntuneBackup'
+        'Get-IntuneBackupItems'
+        'Get-IntuneBackedUpPolicySettings'
+        'Get-IntuneBackedUpAppSettings'
+        'Compare-IntuneBackup'
         'Restore-IntuneConfigurationPolicy'
         'Restore-IntuneAdmxFile'
         'Restore-IntuneCompliancePolicy'
