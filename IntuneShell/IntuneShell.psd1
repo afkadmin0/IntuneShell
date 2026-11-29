@@ -39,6 +39,10 @@
         'Restore-IntuneCompliancePolicy'
         'Restore-IntuneRemediationScript'
         'Restore-IntuneApplication'
+        'Restore-IntuneBackupReusableSetting'
+        'Restore-IntuneAutopilotProfile'
+        'Restore-IntuneAutopilotDevice'
+        'Restore-IntuneEnrollmentConfiguration'
     )
 
     CmdletsToExport      = @()
@@ -56,10 +60,5 @@
             # LicenseUri = 'https://github.com/afkadmin0/IntuneShell'
             ProjectUri = 'https://github.com/afkadmin0/IntuneShell'
         }
-
-    }
-}
-        }
-
     }
 }
