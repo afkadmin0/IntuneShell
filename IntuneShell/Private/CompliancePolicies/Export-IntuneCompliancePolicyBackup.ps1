@@ -14,7 +14,7 @@ function Export-IntuneCompliancePolicyBackup
     $expand = 'scheduledActionsForRule($expand=scheduledActionConfigurations)'
     if (-not $SkipAssignments) { $expand = "assignments,$expand" }
 
-    foreach ($policy in @(Invoke-IntuneGraphPaged -Beta -Path ('deviceManagement/deviceCompliancePolicies?$expand=' + $expand)))
+    foreach ($policy in @(Invoke-IntuneGraphPaged -Beta -Path ('deviceManagement/deviceCompliancePolicies?$expand=' + $expand) | Get-IntuneStableOrder))
     {
         $name = [string]$policy['displayName']
         $id = [string]$policy['id']

@@ -9,7 +9,7 @@ function Export-IntuneEnrollmentConfigurationBackup
     $base = Join-Path (Join-Path $Path 'Enrollment') 'EnrollmentConfigurations'
     $guidPattern = '[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}'
 
-    foreach ($configuration in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/deviceEnrollmentConfigurations'))
+    foreach ($configuration in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/deviceEnrollmentConfigurations' | Get-IntuneStableOrder))
     {
         $name = [string]$configuration['displayName']
         $id = [string]$configuration['id']

@@ -5,8 +5,13 @@ function ConvertTo-IntuneGraphObject
 
     if ($null -eq $InputObject) { return $null }
     if ($InputObject -is [string]) { return $InputObject }
-    if ($InputObject -is [datetime]) { return $InputObject.ToString('o') }
-    if ($InputObject -is [datetimeoffset]) { return $InputObject.ToString('o') }
+    # Local times are written as UTC, so the text does not depend on the time zone of the machine.
+    if ($InputObject -is [datetime])
+    {
+        if ($InputObject.Kind -eq [System.DateTimeKind]::Local) { return $InputObject.ToUniversalTime().ToString('o') }
+        return $InputObject.ToString('o')
+    }
+    if ($InputObject -is [datetimeoffset]) { return $InputObject.ToUniversalTime().ToString('o') }
     if ($InputObject -is [guid] -or $InputObject -is [enum]) { return $InputObject.ToString() }
 
     if ($InputObject -is [System.Collections.IDictionary])

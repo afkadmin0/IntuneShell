@@ -23,7 +23,10 @@ function Compare-IntuneBackup
 
         [string]$ReportPath,
 
-        [switch]$Force
+        [switch]$Force,
+
+        # Leave the generation time out of the report file.
+        [switch]$NoTimestamps
     )
 
     if ($PoliciesOnly -and $AppsOnly) { throw 'Use either -PoliciesOnly or -AppsOnly, not both.' }
@@ -122,8 +125,12 @@ function Compare-IntuneBackup
 
         if ($left.Name -ne $right.Name) { & $add $left 'Modified' 'Name' 'Name' $left.Name $right.Name }
 
+        # An item backed up with -NoTimestamps has no service timestamps; they are not a difference to one that has them.
+        $undated = -not $left.Envelope['_backupMeta']['backedUpAt'] -or -not $right.Envelope['_backupMeta']['backedUpAt']
+
         foreach ($d in @(Compare-IntuneBackupRowSet -Reference @(Get-IntuneBackupSettingRow -Item $left) -Difference @(Get-IntuneBackupSettingRow -Item $right) -KeyProperty Setting -LabelProperty Setting -ValueProperty Value))
         {
+            if ($undated -and (Test-IntuneTimestampProperty -Name ($d.Item -split '\.')[-1])) { continue }
             & $add $left $d.Change 'Setting' $d.Item $d.Reference $d.Difference
         }
 
@@ -167,7 +174,7 @@ function Compare-IntuneBackup
             @{ Heading = 'Summary'; Note = $note; Rows = $summary }
             @{ Heading = 'Differences'; Rows = $ordered | Select-Object Type, Category, Name, Change, Area, Item, Reference, Difference }
         )
-        $report = Write-IntuneReportFile -Path $ReportPath -Title 'Intune backup comparison' -Section $sections -Force:$Force
+        $report = Write-IntuneReportFile -Path $ReportPath -Title 'Intune backup comparison' -Section $sections -Force:$Force -NoTimestamps:$NoTimestamps
         Write-Information "Report written to $($report.FullName)" -InformationAction Continue
     }
 

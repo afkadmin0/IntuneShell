@@ -8,7 +8,7 @@ function Export-IntuneAdmxFileBackup
     $root = Join-Path (Join-Path (Join-Path $Path 'ConfigurationPolicies') 'AdministrativeTemplates') 'ImportedADMX'
     $collection = 'deviceManagement/groupPolicyUploadedDefinitionFiles'
 
-    foreach ($listed in @(Invoke-IntuneGraphPaged -Beta -Path $collection))
+    foreach ($listed in @(Invoke-IntuneGraphPaged -Beta -Path $collection | Get-IntuneStableOrder))
     {
         $fileName = [string]$listed['fileName']
         $id = [string]$listed['id']
@@ -37,7 +37,9 @@ function Export-IntuneAdmxFileBackup
             $directory = Join-Path $root (ConvertTo-IntuneSafeFileName -Name $fileName)
             $file = Export-IntuneBackupItem -Directory $directory -Type 'AdmxFile' -Category 'ImportedADMX' -Name $fileName -Object $object
 
-            [System.IO.File]::WriteAllBytes((Join-Path $directory (ConvertTo-IntuneSafeFileName -Name $fileName)), [Convert]::FromBase64String([string]$object['content']))
+            $admxPath = Join-Path $directory (ConvertTo-IntuneSafeFileName -Name $fileName)
+            [System.IO.File]::WriteAllBytes($admxPath, [Convert]::FromBase64String([string]$object['content']))
+            Register-IntuneBackupFile -Path $admxPath
 
             $languages = @($object['groupPolicyUploadedLanguageFiles'] | Where-Object { $_ })
             foreach ($language in $languages)
@@ -45,7 +47,9 @@ function Export-IntuneAdmxFileBackup
                 if (-not $language['content']) { continue }
                 $languageDirectory = Join-Path $directory (ConvertTo-IntuneSafeFileName -Name ([string]$language['languageCode']))
                 [void][System.IO.Directory]::CreateDirectory($languageDirectory)
-                [System.IO.File]::WriteAllBytes((Join-Path $languageDirectory (ConvertTo-IntuneSafeFileName -Name ([string]$language['fileName']))), [Convert]::FromBase64String([string]$language['content']))
+                $admlPath = Join-Path $languageDirectory (ConvertTo-IntuneSafeFileName -Name ([string]$language['fileName']))
+                [System.IO.File]::WriteAllBytes($admlPath, [Convert]::FromBase64String([string]$language['content']))
+                Register-IntuneBackupFile -Path $admlPath
             }
 
             New-IntuneOperationResult -Type 'AdmxFile' -Category 'ImportedADMX' -Name $fileName -SourceId $id -Status 'Exported' `

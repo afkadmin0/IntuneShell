@@ -23,7 +23,7 @@ function Export-IntuneApplicationBackup
     $uri = 'deviceAppManagement/mobileApps'
     if (-not $SkipAssignments) { $uri += '?$expand=assignments' }
 
-    foreach ($app in @(Invoke-IntuneGraphPaged -Beta -Path $uri))
+    foreach ($app in @(Invoke-IntuneGraphPaged -Beta -Path $uri | Get-IntuneStableOrder))
     {
         $appName = [string]$app['displayName']
         if ($appName -notlike $Name) { continue }

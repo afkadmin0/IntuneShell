@@ -9,7 +9,7 @@ function Export-IntuneEndpointSecurityIntentBackup
 
     $base = Join-Path (Join-Path $Path 'ConfigurationPolicies') 'EndpointSecurity'
 
-    $intents = @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/intents')
+    $intents = @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/intents' | Get-IntuneStableOrder)
     $categories = if ($intents.Count -gt 0) { Get-IntuneIntentCategoryMap } else { @{} }
 
     foreach ($intent in $intents)

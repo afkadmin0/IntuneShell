@@ -9,7 +9,7 @@ function Export-IntuneRemediationScriptBackup
     $directory = Join-Path $Path 'Remediations'
     $utf8 = New-Object System.Text.UTF8Encoding($false)
 
-    foreach ($listed in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/deviceHealthScripts'))
+    foreach ($listed in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/deviceHealthScripts' | Get-IntuneStableOrder))
     {
         if ($listed['isGlobalScript'] -eq $true)
         {
@@ -40,7 +40,9 @@ function Export-IntuneRemediationScriptBackup
                 $content = [string]$object[$part[0]]
                 if (-not $content) { continue }
                 $text = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($content)).TrimStart([char]0xFEFF)
-                [System.IO.File]::WriteAllText((Join-Path $directory "$baseName.$($part[1]).ps1"), $text, $utf8)
+                $scriptPath = Join-Path $directory "$baseName.$($part[1]).ps1"
+                [System.IO.File]::WriteAllText($scriptPath, $text, $utf8)
+                Register-IntuneBackupFile -Path $scriptPath
             }
 
             New-IntuneOperationResult -Type 'RemediationScript' -Name $name -SourceId $id -Status 'Exported' -Path $file.FullName
