@@ -19,7 +19,10 @@ function Get-IntuneBackedUpPolicySettings
 
         [string]$ReportPath,
 
-        [switch]$Force
+        [switch]$Force,
+
+        # Leave the generation time out of the report file.
+        [switch]$NoTimestamps
     )
 
     if ($SettingsOnly -and $AssignmentsOnly) { throw 'Use either -SettingsOnly or -AssignmentsOnly, not both.' }
@@ -81,7 +84,7 @@ function Get-IntuneBackedUpPolicySettings
 
     if ($ReportPath -and $sections.Count -gt 0)
     {
-        $report = Write-IntuneReportFile -Path $ReportPath -Title 'Intune backed up policy settings' -Section $sections.ToArray() -Force:$Force
+        $report = Write-IntuneReportFile -Path $ReportPath -Title 'Intune backed up policy settings' -Section $sections.ToArray() -Force:$Force -NoTimestamps:$NoTimestamps
         Write-Information "Report written to $($report.FullName)" -InformationAction Continue
     }
 }

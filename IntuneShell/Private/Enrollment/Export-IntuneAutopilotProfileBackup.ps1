@@ -8,7 +8,7 @@ function Export-IntuneAutopilotProfileBackup
 
     $directory = Join-Path (Join-Path $Path 'Enrollment') 'AutopilotDeploymentProfiles'
 
-    foreach ($autopilotProfile in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/windowsAutopilotDeploymentProfiles'))
+    foreach ($autopilotProfile in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/windowsAutopilotDeploymentProfiles' | Get-IntuneStableOrder))
     {
         $name = [string]$autopilotProfile['displayName']
         $id = [string]$autopilotProfile['id']

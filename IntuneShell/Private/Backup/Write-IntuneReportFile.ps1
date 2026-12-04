@@ -5,7 +5,8 @@ function Write-IntuneReportFile
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][string]$Title,
         [Parameter(Mandatory)][object[]]$Section,
-        [switch]$Force
+        [switch]$Force,
+        [switch]$NoTimestamps
     )
 
     $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
@@ -42,7 +43,8 @@ function Write-IntuneReportFile
         [void]$html.AppendLine('<!doctype html><html lang="en"><head><meta charset="utf-8">')
         [void]$html.AppendLine('<title>' + (& $encode $Title) + '</title>')
         [void]$html.AppendLine('<style>body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#1f2328}h1{margin-bottom:4px}h2{margin-top:32px;border-bottom:1px solid #d0d7de;padding-bottom:4px}.note{color:#57606a;margin:4px 0 8px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d0d7de;padding:4px 8px;text-align:left;vertical-align:top;white-space:pre-wrap;word-break:break-word}th{background:#f6f8fa}.Added td{background:#e6ffec}.Removed td{background:#ffebe9}.Modified td{background:#fff8c5}</style></head><body>')
-        [void]$html.AppendLine('<h1>' + (& $encode $Title) + '</h1><div class="note">Generated ' + $generated + '</div>')
+        $stamp = if ($NoTimestamps) { '' } else { '<div class="note">Generated ' + $generated + '</div>' }
+        [void]$html.AppendLine('<h1>' + (& $encode $Title) + '</h1>' + $stamp)
 
         foreach ($entry in $Section)
         {
@@ -68,8 +70,11 @@ function Write-IntuneReportFile
     {
         $markdown = New-Object System.Text.StringBuilder
         [void]$markdown.AppendLine('# ' + $Title)
-        [void]$markdown.AppendLine('')
-        [void]$markdown.AppendLine('Generated ' + $generated)
+        if (-not $NoTimestamps)
+        {
+            [void]$markdown.AppendLine('')
+            [void]$markdown.AppendLine('Generated ' + $generated)
+        }
         foreach ($entry in $Section)
         {
             $rows = @($entry.Rows | Where-Object { $null -ne $_ })
@@ -92,12 +97,10 @@ function Write-IntuneReportFile
     }
     elseif ($extension -eq '.json')
     {
-        $data = [ordered]@{
-            title     = $Title
-            generated = $generated
-            sections  = @($Section | ForEach-Object { [ordered]@{ heading = $_.Heading; note = $_.Note; rows = @($_.Rows | Where-Object { $null -ne $_ }) } })
-        }
-        $content = ConvertTo-Json -InputObject $data -Depth 10
+        $data = [ordered]@{ title = $Title }
+        if (-not $NoTimestamps) { $data['generated'] = $generated }
+        $data['sections'] = @($Section | ForEach-Object { [ordered]@{ heading = $_.Heading; note = $_.Note; rows = @($_.Rows | Where-Object { $null -ne $_ }) } })
+        $content = ConvertTo-IntuneJson -InputObject (ConvertTo-IntuneGraphObject -InputObject $data)
     }
     else
     {

@@ -15,7 +15,10 @@ function Get-IntuneBackupItems
 
         [string]$ReportPath,
 
-        [switch]$Force
+        [switch]$Force,
+
+        # Leave the generation time and the backup times out of the report file.
+        [switch]$NoTimestamps
     )
 
     $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path).TrimEnd('\', '/')
@@ -53,11 +56,13 @@ function Get-IntuneBackupItems
     if ($ReportPath)
     {
         $counts = @($summaries | Group-Object Type | Sort-Object Name | ForEach-Object { [pscustomobject]@{ Type = $_.Name; Items = $_.Count } })
+        $columns = @('Type', 'Category', 'Name', 'AssignedTo', 'BackedUpAt', 'File')
+        if ($NoTimestamps) { $columns = @($columns | Where-Object { $_ -ne 'BackedUpAt' }) }
         $sections = @(
             @{ Heading = 'Summary'; Note = "Backup: $root. $($summaries.Count) item(s)."; Rows = $counts }
-            @{ Heading = 'Items'; Rows = $summaries | Select-Object Type, Category, Name, AssignedTo, BackedUpAt, File }
+            @{ Heading = 'Items'; Rows = $summaries | Select-Object $columns }
         )
-        $report = Write-IntuneReportFile -Path $ReportPath -Title 'Intune backup contents' -Section $sections -Force:$Force
+        $report = Write-IntuneReportFile -Path $ReportPath -Title 'Intune backup contents' -Section $sections -Force:$Force -NoTimestamps:$NoTimestamps
         Write-Information "Report written to $($report.FullName)" -InformationAction Continue
     }
 

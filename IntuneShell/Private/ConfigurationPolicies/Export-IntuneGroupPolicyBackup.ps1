@@ -8,7 +8,7 @@ function Export-IntuneGroupPolicyBackup
 
     $directory = Join-Path (Join-Path $Path 'ConfigurationPolicies') 'AdministrativeTemplates'
 
-    $configurations = @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/groupPolicyConfigurations')
+    $configurations = @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/groupPolicyConfigurations' | Get-IntuneStableOrder)
 
     # Settings that come from an imported ADMX file are tagged with that file, so a restore can re-link them
     # (re-importing an ADMX file creates new definition IDs).

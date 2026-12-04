@@ -2,7 +2,7 @@
 
     RootModule           = 'IntuneShell.psm1'
 
-    ModuleVersion        = '0.3.0'
+    ModuleVersion        = '0.3.1'
 
     CompatiblePSEditions = @('Desktop', 'Core')
 

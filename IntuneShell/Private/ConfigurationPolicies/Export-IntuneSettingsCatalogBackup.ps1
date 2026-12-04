@@ -10,7 +10,7 @@ function Export-IntuneSettingsCatalogBackup
 
     $base = Join-Path $Path 'ConfigurationPolicies'
 
-    foreach ($policy in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/configurationPolicies'))
+    foreach ($policy in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/configurationPolicies' | Get-IntuneStableOrder))
     {
         $name = [string]$policy['name']
         $id = [string]$policy['id']

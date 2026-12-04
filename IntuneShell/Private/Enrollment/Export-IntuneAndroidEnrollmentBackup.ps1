@@ -11,7 +11,7 @@ function Export-IntuneAndroidEnrollmentBackup
     $base = Join-Path (Join-Path $Path 'Enrollment') 'Android'
     $secrets = @('tokenValue', 'qrCodeContent', 'qrCodeImage', 'wifiPassword')
 
-    foreach ($androidProfile in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/androidDeviceOwnerEnrollmentProfiles'))
+    foreach ($androidProfile in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/androidDeviceOwnerEnrollmentProfiles' | Get-IntuneStableOrder))
     {
         $name = [string]$androidProfile['displayName']
         $id = [string]$androidProfile['id']

@@ -10,7 +10,7 @@ function Export-IntuneDeviceConfigurationBackup
     $uri = 'deviceManagement/deviceConfigurations'
     if (-not $SkipAssignments) { $uri += '?$expand=assignments' }
 
-    foreach ($profile in @(Invoke-IntuneGraphPaged -Beta -Path $uri))
+    foreach ($profile in @(Invoke-IntuneGraphPaged -Beta -Path $uri | Get-IntuneStableOrder))
     {
         $name = [string]$profile['displayName']
         $id = [string]$profile['id']

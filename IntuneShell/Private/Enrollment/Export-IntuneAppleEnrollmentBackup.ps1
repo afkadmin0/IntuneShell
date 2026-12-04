@@ -14,7 +14,7 @@ function Export-IntuneAppleEnrollmentBackup
     {
         $platforms = @{ ios = 'iOS'; macos = 'macOS'; visionos = 'visionOS'; tvos = 'tvOS' }
 
-        foreach ($token in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/depOnboardingSettings'))
+        foreach ($token in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/depOnboardingSettings' | Get-IntuneStableOrder))
         {
             $tokenId = [string]$token['id']
             $tokenName = [string]$token['tokenName']
@@ -28,7 +28,7 @@ function Export-IntuneAppleEnrollmentBackup
 
             try
             {
-                $enrollmentProfiles = @(Invoke-IntuneGraphPaged -Beta -Path "deviceManagement/depOnboardingSettings/$tokenId/enrollmentProfiles")
+                $enrollmentProfiles = @(Invoke-IntuneGraphPaged -Beta -Path "deviceManagement/depOnboardingSettings/$tokenId/enrollmentProfiles" | Get-IntuneStableOrder)
             }
             catch
             {
@@ -67,7 +67,7 @@ function Export-IntuneAppleEnrollmentBackup
     {
         $directory = Join-Path $base 'UserInitiatedEnrollment'
 
-        foreach ($enrollmentProfile in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/appleUserInitiatedEnrollmentProfiles'))
+        foreach ($enrollmentProfile in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/appleUserInitiatedEnrollmentProfiles' | Get-IntuneStableOrder))
         {
             $name = [string]$enrollmentProfile['displayName']
             $id = [string]$enrollmentProfile['id']

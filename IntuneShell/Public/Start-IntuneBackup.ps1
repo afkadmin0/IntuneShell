@@ -2,8 +2,9 @@ function Start-IntuneBackup
 {
     [CmdletBinding(SupportsShouldProcess)]
     param(
+        # Default: .\IntuneBackup_<date-time>, or .\IntuneBackup with -NoTimestamps.
         [Parameter(Position = 0)]
-        [string]$Path = (Join-Path $PWD.Path ('IntuneBackup_{0}' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))),
+        [string]$Path,
 
         [ValidateSet('SettingsCatalog', 'DeviceConfiguration', 'EndpointSecurity', 'ReusableSettings', 'AdmxFiles', 'AdministrativeTemplates', 'CompliancePolicies', 'Remediations', 'Autopilot', 'Enrollment')]
         [string[]]$Include,
@@ -25,10 +26,25 @@ function Start-IntuneBackup
 
         [switch]$Compress,
 
-        [switch]$Force
+        # Write into a folder that is not empty. Files of an earlier backup in it are replaced.
+        [switch]$Force,
+
+        # Leave timestamps out of every file written, so that version control only shows real changes: the backup and creation times,
+        # the timestamps Intune maintains itself (createdDateTime, lastModifiedDateTime, ...), the signed-in account and the text of
+        # error messages. Dates that are configured settings, such as install deadlines, are kept.
+        [switch]$NoTimestamps,
+
+        # With -Force into an earlier backup: delete the files of objects that have since been deleted or renamed in Intune.
+        [switch]$RemoveDeleted
     )
 
     $started = Get-Date
+    if (-not $PSBoundParameters.ContainsKey('Path'))
+    {
+        # The folder name is part of every file path, so it has to stay the same with -NoTimestamps.
+        $folder = if ($NoTimestamps) { 'IntuneBackup' } else { 'IntuneBackup_{0}' -f $started.ToString('yyyyMMdd-HHmmss') }
+        $Path = Join-Path $PWD.Path $folder
+    }
     $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path).TrimEnd('\', '/')
 
     if ($ApplicationPackagePath)
@@ -115,32 +131,55 @@ function Start-IntuneBackup
 
     $results = New-Object System.Collections.Generic.List[object]
     $categories = New-Object System.Collections.Generic.List[object]
+    $written = @{}
+    $completeSteps = New-Object System.Collections.Generic.List[string]
     $index = 0
 
-    foreach ($step in $steps)
+    # Group names looked up earlier in this session may be out of date by now.
+    $script:IntuneLookupCache = @{}
+    $script:IntuneBackupRun = @{
+        NoTimestamps = [bool]$NoTimestamps
+        Files        = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+        StepFiles    = $null
+    }
+
+    try
     {
-        Write-Progress -Activity 'Intune backup' -Status $step.Name -PercentComplete (100 * $index / $steps.Count)
-        $index++
-
-        $categoryError = $null
-        $categoryResults = @()
-        try
+        foreach ($step in $steps)
         {
-            $categoryResults = @(& $step.Run)
-        }
-        catch
-        {
-            $categoryError = $_.Exception.Message
-            Write-Warning "Category '$($step.Name)' was skipped: $categoryError"
-        }
+            Write-Progress -Activity 'Intune backup' -Status $step.Name -PercentComplete (100 * $index / $steps.Count)
+            $index++
 
-        foreach ($result in $categoryResults) { $results.Add($result) }
-        $categories.Add([pscustomobject]@{
-                Category = $step.Name
-                Exported = @($categoryResults | Where-Object Status -eq 'Exported').Count
-                Failed   = @($categoryResults | Where-Object Status -eq 'Failed').Count
-                Error    = $categoryError
-            })
+            $script:IntuneBackupRun.StepFiles = New-Object System.Collections.Generic.List[string]
+            $categoryError = $null
+            $categoryResults = @()
+            try
+            {
+                $categoryResults = @(& $step.Run)
+            }
+            catch
+            {
+                $categoryError = $_.Exception.Message
+                Write-Warning "Category '$($step.Name)' was skipped: $categoryError"
+            }
+
+            foreach ($result in $categoryResults) { $results.Add($result) }
+            $failed = @($categoryResults | Where-Object Status -eq 'Failed').Count
+            $categories.Add([pscustomobject]@{
+                    Category = $step.Name
+                    Exported = @($categoryResults | Where-Object Status -eq 'Exported').Count
+                    Failed   = $failed
+                    Error    = $categoryError
+                })
+
+            $written[$step.Name] = $script:IntuneBackupRun.StepFiles.ToArray()
+            $filtered = $step.Name -eq 'Applications' -and $ApplicationName -ne '*'
+            if (-not $categoryError -and $failed -eq 0 -and -not $filtered) { $completeSteps.Add($step.Name) }
+        }
+    }
+    finally
+    {
+        $script:IntuneBackupRun = $null
     }
     Write-Progress -Activity 'Intune backup' -Completed
 
@@ -148,38 +187,63 @@ function Start-IntuneBackup
     $module = $MyInvocation.MyCommand.Module
     $prefix = $root + [System.IO.Path]::DirectorySeparatorChar
 
-    $manifest = [ordered]@{
-        schemaVersion = 1
-        createdAt     = $started.ToUniversalTime().ToString('o')
-        moduleVersion = if ($module) { $module.Version.ToString() } else { 'unknown' }
-        tenantId      = $context.TenantId
-        account       = $context.Account
-        options       = [ordered]@{
-            categories          = $selected
-            includeApplications = [bool]$IncludeApplications
-            includeDevices      = [bool]$IncludeDevices
-            applicationName     = $ApplicationName
-            packagePath         = $ApplicationPackagePath
-            skipAssignments     = [bool]$SkipAssignments
-        }
-        categories    = $categories.ToArray()
-        items         = @($results | ForEach-Object {
-                [ordered]@{
-                    type     = $_.Type
-                    category = $_.Category
-                    name     = $_.Name
-                    id       = $_.SourceId
-                    status   = $_.Status
-                    message  = $_.Message
-                    file     = if ($_.Path -and $_.Path.StartsWith($prefix)) { $_.Path.Substring($prefix.Length) } else { $_.Path }
-                }
-            })
+    # Reads the previous manifest.json, so it has to run before the new one is written.
+    $fileIndex = Update-IntuneBackupFileIndex -Root $root -Written $written -CompleteStep $completeSteps.ToArray() -TenantId $context.TenantId -RemoveDeleted:$RemoveDeleted
+
+    # Error messages carry request IDs and times, which would show up as a change on every run.
+    $failureText = 'Failed; see the warnings of the export run.'
+
+    $manifestItems = [object[]]@($results | ForEach-Object {
+            [ordered]@{
+                type     = $_.Type
+                category = $_.Category
+                name     = $_.Name
+                id       = $_.SourceId
+                status   = $_.Status
+                message  = if ($NoTimestamps -and $_.Status -eq 'Failed') { $failureText } else { $_.Message }
+                file     = if ($_.Path -and $_.Path.StartsWith($prefix)) { $_.Path.Substring($prefix.Length).Replace('\', '/') } else { $_.Path }
+            }
+        })
+    $itemKeys = [string[]]@($manifestItems | ForEach-Object { $_.type, $_.category, $_.name, $_.id -join [char]1 })
+    if ($manifestItems.Count -gt 1) { [Array]::Sort([Array]$itemKeys, [Array]$manifestItems, [System.Collections.IComparer][System.StringComparer]::Ordinal) }
+
+    $manifest = [ordered]@{ schemaVersion = 2 }
+    if (-not $NoTimestamps) { $manifest['createdAt'] = $started.ToUniversalTime().ToString('o') }
+    $manifest['moduleVersion'] = if ($module) { $module.Version.ToString() } else { 'unknown' }
+    $manifest['tenantId'] = $context.TenantId
+    # Not a timestamp, but with -NoTimestamps left out too: it changes with whoever runs the export.
+    if (-not $NoTimestamps) { $manifest['account'] = $context.Account }
+    $manifest['options'] = [ordered]@{
+        categories          = $selected
+        includeApplications = [bool]$IncludeApplications
+        includeDevices      = [bool]$IncludeDevices
+        applicationName     = $ApplicationName
+        packagePath         = $ApplicationPackagePath
+        skipAssignments     = [bool]$SkipAssignments
+        noTimestamps        = [bool]$NoTimestamps
     }
-    [System.IO.File]::WriteAllText((Join-Path $root 'manifest.json'), (ConvertTo-Json -InputObject $manifest -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
+    $manifest['categories'] = @($categories | ForEach-Object {
+            [ordered]@{
+                Category = $_.Category
+                Exported = $_.Exported
+                Failed   = $_.Failed
+                Error    = if ($NoTimestamps -and $_.Error) { $failureText } else { $_.Error }
+            }
+        })
+    $manifest['items'] = $manifestItems
+    $manifest['files'] = $fileIndex.Files
+
+    $manifestJson = (ConvertTo-IntuneJson -InputObject (ConvertTo-IntuneGraphObject -InputObject $manifest)) + "`n"
+    [System.IO.File]::WriteAllText((Join-Path $root 'manifest.json'), $manifestJson, (New-Object System.Text.UTF8Encoding($false)))
 
     $finalPath = $root
     if ($Compress)
     {
+        if ($NoTimestamps)
+        {
+            # A zip stores the write time of every file in it.
+            foreach ($file in @(Get-ChildItem -LiteralPath $root -Recurse -File)) { $file.LastWriteTime = New-Object datetime 1980, 1, 2 }
+        }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = "$root.zip"
         if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
@@ -196,6 +260,7 @@ function Start-IntuneBackup
         Failed     = @($results | Where-Object Status -eq 'Failed').Count
         Categories = $categories.ToArray()
         Results    = $results.ToArray()
+        Removed    = $fileIndex.Removed
         Duration   = (Get-Date) - $started
     }
 }

@@ -7,7 +7,7 @@ function Export-IntuneAutopilotDeviceBackup
 
     $base = Join-Path (Join-Path $Path 'Enrollment') 'AutopilotDevices'
 
-    foreach ($device in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/windowsAutopilotDeviceIdentities'))
+    foreach ($device in @(Invoke-IntuneGraphPaged -Beta -Path 'deviceManagement/windowsAutopilotDeviceIdentities' | Get-IntuneStableOrder))
     {
         $id = [string]$device['id']
         $name = [string]$device['serialNumber']
